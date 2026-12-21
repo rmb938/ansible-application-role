@@ -102,6 +102,18 @@
     owner: consul
     group: consul
 
+- name: Create Consul systemd override folder
+  ansible.builtin.file:
+    path: /etc/systemd/system/consul.service.d/
+    state: directory
+    mode: "0755"
+
+- name: Consul systemd Override
+  ansible.builtin.template:
+    src: etc/systemd/system/consul.service.d/override.conf
+    dest: /etc/systemd/system/consul.service.d/override.conf
+    mode: "0644"
+
 - name: Make consul tls dir
   ansible.builtin.file:
     path: /opt/consul/tls

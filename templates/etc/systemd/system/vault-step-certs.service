@@ -7,6 +7,8 @@ Requires=network-online.target
 
 After=network-online.target
 ConditionFileNotEmpty=!/opt/vault/tls/vault.crt
+# Keep retrying until step-ca is reachable (no startup order).
+StartLimitIntervalSec=0
 
 [Service]
 Type=oneshot
@@ -16,6 +18,8 @@ ExecStart=/usr/bin/step ca certificate ${HOSTNAME} /opt/vault/tls/vault.crt /opt
 ExecStart=/usr/bin/chown vault:vault /opt/vault/tls/vault.crt /opt/vault/tls/vault.key
 KillMode=process
 KillSignal=SIGINT
+Restart=on-failure
+RestartSec=30
 
 [Install]
 WantedBy=multi-user.target
