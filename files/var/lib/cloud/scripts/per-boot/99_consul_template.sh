@@ -20,13 +20,13 @@ for service_file in /etc/systemd/system/consul-template-*.service; do
   # Extract the service name from the file path
   service_name=$(basename "$service_file" | sed 's/\.service$//')
 
-  # Start the service
-  sudo systemctl start "$service_name"
-
-  # Check if the service started successfully (optional)
-  if [ $? -eq 0 ]; then
-    echo "Started service: $service_name"
+  # Queue the start without waiting for it: the unit may wait on Vault/Consul
+  # for a long time, and its Restart=always keeps retrying until they are up.
+  # A blocking start would hold up cloud-final, and with set -e one failed
+  # unit would stop the later ones from being started at all.
+  if sudo systemctl start --no-block "$service_name"; then
+    echo "Queued start of service: $service_name"
   else
-    echo "Failed to start service: $service_name"
+    echo "Failed to queue start of service: $service_name"
   fi
 done
