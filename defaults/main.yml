@@ -2,3 +2,8 @@
 is_packer: false
 step_ca_url: null
 step_ra_acme_url: null
+
+# apt versions from https://apt.releases.hashicorp.com (Debian revision included).
+# Every image that uses this role gets these; bump here, then rebuild the images.
+consul_version: "2.1.1-1"
+consul_template_version: "0.43.1-1"
