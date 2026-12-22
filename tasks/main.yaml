@@ -78,13 +78,27 @@
       https://apt.releases.hashicorp.com {{ ansible_distribution_release }} main
     state: present
 
-- name: Install Hashicorp Vault & Consul
+- name: Install Hashicorp Vault
   ansible.builtin.package:
     name:
       - vault
-      - consul
-      - consul-template
     state: present
+
+# Pinned, so git shows what each image contains. Upgrades are a version bump in
+# defaults/main.yml + image rebuilds. The HashiCorp repo keeps old versions.
+- name: Install Hashicorp Consul & Consul Template
+  ansible.builtin.apt:
+    name:
+      - "consul={{ consul_version }}"
+      - "consul-template={{ consul_template_version }}"
+
+- name: Hold Hashicorp Consul & Consul Template
+  ansible.builtin.dpkg_selections:
+    name: "{{ item }}"
+    selection: hold
+  with_items:
+    - consul
+    - consul-template
 # End Hashicorp
 
 # Start Consul
