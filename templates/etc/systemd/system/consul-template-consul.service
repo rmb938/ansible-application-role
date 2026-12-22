@@ -4,16 +4,16 @@
 Description="consul-template-consul"
 Requires=network-online.target
 
-# we need the main vault agent
-Wants=vault.service
+# we need the OpenBao Proxy
+Wants=openbao-proxy.service
 
 After=network-online.target
 
-# we need the main vault agent
-After=vault.service
+# we need the OpenBao Proxy
+After=openbao-proxy.service
 
 ConditionFileNotEmpty=/etc/consul-template/consul/00_consul.hcl
-# Keep retrying until Vault/Consul are reachable (no startup order).
+# Keep retrying until OpenBao/Consul are reachable (no startup order).
 StartLimitIntervalSec=0
 
 ConditionEnvironment=CONSUL_ROLE

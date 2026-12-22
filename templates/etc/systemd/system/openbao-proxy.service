@@ -1,0 +1,42 @@
+# {{ ansible_managed }}
+# Based on the openbao package's openbao.service, running `bao proxy` instead of the server.
+
+[Unit]
+Description="OpenBao Proxy"
+Requires=network-online.target
+After=network-online.target
+
+# Need to make sure OpenBao Proxy Step Certs are generated.
+Wants=openbao-proxy-step-certs.service
+
+# OpenBao Proxy Step Certs need to happen first.
+After=openbao-proxy-step-certs.service
+
+ConditionFileNotEmpty=/etc/openbao-proxy/openbao-proxy.hcl
+
+# Keep retrying until the cert and OpenBao are there (no startup order).
+StartLimitIntervalSec=0
+
+[Service]
+Type=notify
+EnvironmentFile=/etc/openbao-proxy/openbao-proxy.env
+User=openbao
+Group=openbao
+ProtectSystem=full
+ProtectHome=read-only
+PrivateTmp=yes
+PrivateDevices=yes
+SecureBits=keep-caps
+CapabilityBoundingSet=CAP_SYSLOG
+NoNewPrivileges=yes
+ExecStart=/usr/bin/bao proxy -config=/etc/openbao-proxy/openbao-proxy.hcl
+ExecReload=/bin/kill --signal HUP $MAINPID
+KillMode=process
+KillSignal=SIGINT
+Restart=always
+RestartSec=30
+TimeoutStopSec=30
+MemorySwapMax=0
+
+[Install]
+WantedBy=multi-user.target

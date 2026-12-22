@@ -7,3 +7,8 @@ step_ra_acme_url: null
 # Every image that uses this role gets these; bump here, then rebuild the images.
 consul_version: "2.1.1-1"
 consul_template_version: "0.43.1-1"
+
+# OpenBao release deb for `bao proxy`. Keep both in step with the openbao image
+# (proxmox-images ubuntu-noble-lts-amd64-openbao/ansible/site.yaml, same var names).
+openbao_version: "2.7.4"
+openbao_deb_sha256: "7798f67147dbde874f3169ded29fa1fb9978034a5eda2f03c190e2f8e4361816"
