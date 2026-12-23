@@ -78,12 +78,6 @@
       https://apt.releases.hashicorp.com {{ ansible_distribution_release }} main
     state: present
 
-- name: Install Hashicorp Vault
-  ansible.builtin.package:
-    name:
-      - vault
-    state: present
-
 # Pinned, so git shows what each image contains. Upgrades are a version bump in
 # defaults/main.yml + image rebuilds. The HashiCorp repo keeps old versions.
 - name: Install Hashicorp Consul & Consul Template
@@ -163,69 +157,91 @@
     group: consul
 # End Consul
 
-# Start Vault Agent
-- name: Vault Step Certs SystemD
-  ansible.builtin.template:
-    src: etc/systemd/system/vault-step-certs.service
-    dest: /etc/systemd/system/vault-step-certs.service
+# Start OpenBao Proxy
+# OpenBao's own release deb, used here only for `bao proxy`.
+# Hash from the release's checksums.txt, whose GPG signature was checked against the
+# OpenBao key (fingerprint 66D1 5FDD 8728 7219 C8E1 5478 D200 CD70 2853 E6D0, as on
+# https://openbao.org/docs/install/). Re-check both when bumping the version.
+- name: Download OpenBao
+  ansible.builtin.get_url:
+    url: "https://github.com/openbao/openbao/releases/download/v{{ openbao_version }}/openbao_{{ openbao_version }}_linux_amd64.deb"
+    dest: "/var/cache/openbao_{{ openbao_version }}_linux_amd64.deb"
+    checksum: "sha256:{{ openbao_deb_sha256 }}"
     mode: "0644"
 
-- name: Remove self-signed Value certificates
+- name: Install OpenBao
+  ansible.builtin.apt:
+    deb: "/var/cache/openbao_{{ openbao_version }}_linux_amd64.deb"
+
+- name: Remove the OpenBao package file
   ansible.builtin.file:
-    path: /opt/vault/tls/{{ item }}
+    path: "/var/cache/openbao_{{ openbao_version }}_linux_amd64.deb"
+    state: absent
+
+- name: OpenBao Step Certs SystemD
+  ansible.builtin.template:
+    src: etc/systemd/system/openbao-step-certs.service
+    dest: /etc/systemd/system/openbao-step-certs.service
+    mode: "0644"
+
+# The package's postinst makes a self-signed key that every clone would share.
+- name: Remove self-signed OpenBao certificates
+  ansible.builtin.file:
+    path: /opt/openbao/tls/{{ item }}
     state: absent
   with_items:
     - tls.crt
     - tls.key
 
-- name: Cron to renew vault certificates
+- name: Cron to renew OpenBao certificates
   ansible.builtin.cron:
-    name: "renew vault certificates"
+    name: "renew openbao certificates"
     special_time: "hourly"
     # Rekey needs to happen against the CA, RA's don't support rekey
     # https://smallstep.com/docs/step-ca/registration-authority-ra-mode/#stepcas-limitations
     job: >-
-      step ca rekey /opt/vault/tls/vault.crt
-      /opt/vault/tls/vault.key
+      step ca rekey /opt/openbao/tls/openbao.crt
+      /opt/openbao/tls/openbao.key
       --ca-url {{ step_ca_url }}
       --root /usr/local/share/ca-certificates/smallstep-homelab-prod.crt
-      --force --expires-in 720h --exec "systemctl try-reload-or-restart vault"
+      --force --expires-in 720h --exec "systemctl try-reload-or-restart openbao"
     state: present
 
-- name: Configure Vault Agent
+# Overwrites the package's server config: here it runs `bao proxy` (see the override).
+- name: Configure OpenBao Proxy
   ansible.builtin.template:
-    src: etc/vault.d/vault.hcl
-    dest: /etc/vault.d/vault.hcl
+    src: etc/openbao/openbao.hcl
+    dest: /etc/openbao/openbao.hcl
     mode: "0644"
 
-- name: Set Vault Agent ENV
+- name: Set OpenBao Proxy ENV
   ansible.builtin.template:
-    src: etc/vault.d/vault.env
-    dest: /etc/vault.d/vault.env
+    src: etc/openbao/openbao.env
+    dest: /etc/openbao/openbao.env
     mode: "0644"
 
-- name: Create Vault Agent systemd override folder
+- name: Create OpenBao systemd override folder
   ansible.builtin.file:
-    path: /etc/systemd/system/vault.service.d/
+    path: /etc/systemd/system/openbao.service.d/
     state: directory
     mode: "0755"
 
-- name: Vault Agent systemd Override
+- name: OpenBao systemd Override
   ansible.builtin.template:
-    src: etc/systemd/system/vault.service.d/override.conf
-    dest: /etc/systemd/system/vault.service.d/override.conf
+    src: etc/systemd/system/openbao.service.d/override.conf
+    dest: /etc/systemd/system/openbao.service.d/override.conf
     mode: "0644"
 
-- name: Reload Vault Agent systemd
+- name: Reload OpenBao systemd
   ansible.builtin.systemd:
     daemon_reload: true
 
-- name: Enable Vault
+- name: Disable OpenBao
   ansible.builtin.systemd:
-    name: vault
-    # Make sure vault agent is not started, consul-template-consul will start it with Wants
+    name: openbao
+    # Make sure the OpenBao proxy is not started, consul-template-consul will start it with Wants
     enabled: false
-# End Vault Agent
+# End OpenBao Proxy
 
 # Start Consul Template for Consul
 - name: Add Consul to sudoers
