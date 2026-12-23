@@ -6,7 +6,7 @@ Description="Generate Step CA certificates for OpenBao Proxy"
 Requires=network-online.target
 
 After=network-online.target
-ConditionFileNotEmpty=!/opt/openbao/tls/openbao-proxy.crt
+ConditionFileNotEmpty=!/opt/openbao/tls/openbao.crt
 # Keep retrying until step-ca is reachable (no startup order).
 StartLimitIntervalSec=0
 
@@ -14,8 +14,8 @@ StartLimitIntervalSec=0
 Type=oneshot
 RemainAfterExit=yes
 
-ExecStart=/usr/bin/step ca certificate ${HOSTNAME} /opt/openbao/tls/openbao-proxy.crt /opt/openbao/tls/openbao-proxy.key --ca-url {{ step_ra_acme_url }} --root /usr/local/share/ca-certificates/smallstep-homelab-prod.crt
-ExecStart=/usr/bin/chown openbao:openbao /opt/openbao/tls/openbao-proxy.crt /opt/openbao/tls/openbao-proxy.key
+ExecStart=/usr/bin/step ca certificate ${HOSTNAME} /opt/openbao/tls/openbao.crt /opt/openbao/tls/openbao.key --ca-url {{ step_ra_acme_url }} --root /usr/local/share/ca-certificates/smallstep-homelab-prod.crt
+ExecStart=/usr/bin/chown openbao:openbao /opt/openbao/tls/openbao.crt /opt/openbao/tls/openbao.key
 KillMode=process
 KillSignal=SIGINT
 Restart=on-failure

@@ -178,77 +178,68 @@
     path: "/var/cache/openbao_{{ openbao_version }}_linux_amd64.deb"
     state: absent
 
-# The package's postinst makes a self-signed key that every clone would share. Its
-# openbao.service runs `bao server` and only starts if openbao.hcl exists: remove it
-# so the server never runs here.
-- name: Remove the package's self-signed cert and server config
-  ansible.builtin.file:
-    path: "{{ item }}"
-    state: absent
-  with_items:
-    - /opt/openbao/tls/tls.crt
-    - /opt/openbao/tls/tls.key
-    - /etc/openbao/openbao.hcl
-
-- name: Disable the OpenBao server
-  ansible.builtin.systemd:
-    name: openbao
-    enabled: false
-
-- name: OpenBao Proxy Step Certs SystemD
+- name: OpenBao Step Certs SystemD
   ansible.builtin.template:
-    src: etc/systemd/system/openbao-proxy-step-certs.service
-    dest: /etc/systemd/system/openbao-proxy-step-certs.service
+    src: etc/systemd/system/openbao-step-certs.service
+    dest: /etc/systemd/system/openbao-step-certs.service
     mode: "0644"
 
-- name: Cron to renew OpenBao Proxy certificates
+# The package's postinst makes a self-signed key that every clone would share.
+- name: Remove self-signed OpenBao certificates
+  ansible.builtin.file:
+    path: /opt/openbao/tls/{{ item }}
+    state: absent
+  with_items:
+    - tls.crt
+    - tls.key
+
+- name: Cron to renew OpenBao certificates
   ansible.builtin.cron:
-    name: "renew openbao-proxy certificates"
+    name: "renew openbao certificates"
     special_time: "hourly"
     # Rekey needs to happen against the CA, RA's don't support rekey
     # https://smallstep.com/docs/step-ca/registration-authority-ra-mode/#stepcas-limitations
     job: >-
-      step ca rekey /opt/openbao/tls/openbao-proxy.crt
-      /opt/openbao/tls/openbao-proxy.key
+      step ca rekey /opt/openbao/tls/openbao.crt
+      /opt/openbao/tls/openbao.key
       --ca-url {{ step_ca_url }}
       --root /usr/local/share/ca-certificates/smallstep-homelab-prod.crt
-      --force --expires-in 720h --exec "systemctl try-reload-or-restart openbao-proxy"
+      --force --expires-in 720h --exec "systemctl try-reload-or-restart openbao"
     state: present
 
-- name: Create OpenBao Proxy config folder
-  ansible.builtin.file:
-    path: /etc/openbao-proxy/
-    state: directory
-    mode: "0755"
-    owner: root
-    group: root
-
+# Overwrites the package's server config: here it runs `bao proxy` (see the override).
 - name: Configure OpenBao Proxy
   ansible.builtin.template:
-    src: etc/openbao-proxy/openbao-proxy.hcl
-    dest: /etc/openbao-proxy/openbao-proxy.hcl
+    src: etc/openbao/openbao.hcl
+    dest: /etc/openbao/openbao.hcl
     mode: "0644"
 
 - name: Set OpenBao Proxy ENV
   ansible.builtin.template:
-    src: etc/openbao-proxy/openbao-proxy.env
-    dest: /etc/openbao-proxy/openbao-proxy.env
+    src: etc/openbao/openbao.env
+    dest: /etc/openbao/openbao.env
     mode: "0644"
 
-- name: OpenBao Proxy SystemD
+- name: Create OpenBao systemd override folder
+  ansible.builtin.file:
+    path: /etc/systemd/system/openbao.service.d/
+    state: directory
+    mode: "0755"
+
+- name: OpenBao systemd Override
   ansible.builtin.template:
-    src: etc/systemd/system/openbao-proxy.service
-    dest: /etc/systemd/system/openbao-proxy.service
+    src: etc/systemd/system/openbao.service.d/override.conf
+    dest: /etc/systemd/system/openbao.service.d/override.conf
     mode: "0644"
 
-- name: Reload OpenBao Proxy systemd
+- name: Reload OpenBao systemd
   ansible.builtin.systemd:
     daemon_reload: true
 
-- name: Disable OpenBao Proxy
+- name: Disable OpenBao
   ansible.builtin.systemd:
-    name: openbao-proxy
-    # Not enabled: consul-template-consul starts it with Wants
+    name: openbao
+    # Make sure the OpenBao proxy is not started, consul-template-consul will start it with Wants
     enabled: false
 # End OpenBao Proxy
 

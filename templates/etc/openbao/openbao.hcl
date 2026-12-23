@@ -1,7 +1,7 @@
 # {{ ansible_managed }}
 
 vault {
-  # The address is set via BAO_ADDR in /etc/openbao-proxy/openbao-proxy.env so it can be overwritten
+  # The address is set via BAO_ADDR in /etc/openbao/openbao.env so it can be overwritten
   retry {
     # Setting to a large number, the proxy doesn't have unlimited retries.
     num_retries = 2147483647
@@ -12,8 +12,8 @@ auto_auth {
   method "cert" {
     mount_path = "auth/step-cert"
     config {
-      client_cert = "/opt/openbao/tls/openbao-proxy.crt"
-      client_key = "/opt/openbao/tls/openbao-proxy.key"
+      client_cert = "/opt/openbao/tls/openbao.crt"
+      client_key = "/opt/openbao/tls/openbao.key"
       reload = true
     }
   }
