@@ -6,9 +6,12 @@ set -a
 source /etc/cloud-environment
 set +a
 
+# No CONSUL_ROLE = not a Consul member (e.g. a Packer build clone): nothing to start,
+# and not an error, or cloud-init reports one and the image build fails. The
+# consul-template-consul unit has ConditionEnvironment=CONSUL_ROLE for the same reason.
 if [[ ! -v CONSUL_ROLE ]]; then
   echo "CONSUL_ROLE is not set, not starting consul-template services"
-  exit 1
+  exit 0
 fi
 
 if [[ ! -f "/run/custom-per-boot-success" ]]; then
