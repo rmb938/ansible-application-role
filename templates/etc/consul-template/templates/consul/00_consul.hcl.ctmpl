@@ -71,7 +71,7 @@ acl {
     // echo -e "[Manager]\nDefaultEnvironment=CONSUL_ROLE=$ROLE" | sudo tee /etc/systemd/system.conf.d/consul_role.conf
     // sudo systemctl enable consul-template-consul.service
     // sudo systemctl start consul-template-consul.service
-    {{ with printf "consul/creds/%s" (mustEnv "CONSUL_ROLE") | secret }}
+    {{ with printf "consul/creds/app-%s" (mustEnv "CONSUL_ROLE") | secret }}
     default = "{{ .Data.token }}"
     agent   = "{{ .Data.token }}"
     dns     = "{{ .Data.token }}"
