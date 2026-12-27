@@ -78,6 +78,25 @@
       https://apt.releases.hashicorp.com {{ ansible_distribution_release }} main
     state: present
 
+# Fixed IDs: the Consul server images keep their raft data on a data disk that outlives
+# the VM, and the package's dynamic system ID moves when the base image's users change
+# (as openbao's did: 999:987 → 997:986). 901 is below the dynamic range in use; openbao is
+# 900. The package's preinst only runs useradd when the user doesn't exist; same flags.
+- name: Create the consul group
+  ansible.builtin.group:
+    name: consul
+    gid: 901
+    system: true
+
+- name: Create the consul user
+  ansible.builtin.user:
+    name: consul
+    uid: 901
+    group: consul
+    system: true
+    shell: /bin/false
+    create_home: false
+
 # Pinned, so git shows what each image contains. Upgrades are a version bump in
 # defaults/main.yml + image rebuilds. The HashiCorp repo keeps old versions.
 - name: Install Hashicorp Consul & Consul Template
