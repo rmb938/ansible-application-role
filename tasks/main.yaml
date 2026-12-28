@@ -270,7 +270,11 @@
     nopassword: true
     validation: required
     commands:
+      # The family images' 50_*.hcl service templates use this form.
       - /usr/bin/systemctl reload-or-restart consul
+      # --no-block: Consul (Type=notify) can take minutes to report ready,
+      # longer than consul-template's 30s exec timeout.
+      - /usr/bin/systemctl --no-block reload-or-restart consul
     state: present
 
 - name: Create Consul Template Dir
