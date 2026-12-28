@@ -20,7 +20,7 @@ template {
   create_dest_dirs = false
   perms = "0600"
   exec {
-    command = "sudo systemctl reload-or-restart consul || true"
+    command = "sudo systemctl --no-block reload-or-restart consul || true"
   }
 }
 
@@ -30,6 +30,6 @@ template {
   create_dest_dirs = false
   perms = "0600"
   exec {
-    command = "sudo systemctl reload-or-restart consul || true"
+    command = "sudo systemctl --no-block reload-or-restart consul || true"
   }
 }
